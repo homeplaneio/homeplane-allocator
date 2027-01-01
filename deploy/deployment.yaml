@@ -1,0 +1,45 @@
+# In-cluster deployment of the allocator. Apply rbac.yaml first.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homeplane-allocator
+  namespace: crossplane-system
+  labels:
+    app: homeplane-allocator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homeplane-allocator
+  template:
+    metadata:
+      labels:
+        app: homeplane-allocator
+    spec:
+      serviceAccountName: homeplane-allocator
+      containers:
+        - name: allocator
+          image: ghcr.io/homeplaneio/homeplane-allocator:v1.0.0
+          args:
+            - --leader-elect
+          ports:
+            - name: healthz
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: healthz
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: healthz
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
